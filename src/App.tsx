@@ -1,0 +1,24 @@
+import { Routes, Route } from 'react-router-dom';
+import Navbar from './componentes/organismos/NavBar';
+import Inicio from './paginas/Inicio';
+import Ebooks from './paginas/Ebooks';
+import DetalleEbook from './paginas/DetalleEbook';
+import Contacto from './paginas/Contacto';
+import Carrito from './paginas/Carrito';
+import Login from './paginas/Login';
+
+export default function App() {
+  return (
+    <div className="bg-light min-vh-100">
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/ebooks" element={<Ebooks />} />
+        <Route path="/ebooks/:id" element={<DetalleEbook />} />
+        <Route path="/contacto" element={<Contacto />} />
+        <Route path="/carrito" element={<Carrito />} />
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    </div>
+  );
+}
