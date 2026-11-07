@@ -16,51 +16,51 @@ export default function Carrito() {
       </div>
     );
   }
-<PageTransition>
   return (
-    <div className="container mt-5">
-      <h2 className="mb-4">Tu Carrito de Compras</h2>
-      <div className="table-responsive bg-white p-3 rounded shadow-sm">
-        <table className="table align-middle">
-          <thead>
-            <tr>
-              <th>Producto</th>
-              <th>Precio</th>
-              <th>Cantidad</th>
-              <th>Subtotal</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            {carrito.map(({ ebook, cantidad }) => (
-              <tr key={ebook.id}>
-                <td className="d-flex align-items-center gap-3">
-                  <img src={ebook.imagen} alt={ebook.titulo} style={{ width: '50px', height: '50px', objectFit: 'cover' }} className="rounded" />
-                  <span>{ebook.titulo}</span>
-                </td>
-                <td>${ebook.precio} USD</td>
-                <td>{cantidad}</td>
-                <td>${ebook.precio * cantidad} USD</td>
-                <td>
-                  <button className="btn btn-sm btn-outline-danger" onClick={() => eliminarDelCarrito(ebook.id)}>
-                    Quitar
-                  </button>
-                </td>
+    <PageTransition>
+      <div className="container mt-5">
+        <h2 className="mb-4">Tu Carrito de Compras</h2>
+        <div className="table-responsive bg-white p-3 rounded shadow-sm">
+          <table className="table align-middle">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Cantidad</th>
+                <th>Subtotal</th>
+                <th>Acción</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="d-flex justify-content-between align-items-center mt-4">
-          <button className="btn btn-outline-secondary" onClick={limpiarCarrito}>Vaciar Carrito</button>
-          <h4>Total: <span className="text-success">${total} USD</span></h4>
-        </div>
-        <div className="text-end mt-3">
-          <button className="btn btn-success btn-lg" onClick={() => { alert('¡Gracias por tu compra!'); limpiarCarrito(); }}>
-            Finalizar Compra
-          </button>
+            </thead>
+            <tbody>
+              {carrito.map(({ ebook, cantidad }) => (
+                <tr key={ebook.id}>
+                  <td className="d-flex align-items-center gap-3">
+                    <img src={ebook.imagen} alt={ebook.titulo} style={{ width: '50px', height: '50px', objectFit: 'cover' }} className="rounded" />
+                    <span>{ebook.titulo}</span>
+                  </td>
+                  <td>${ebook.precio} USD</td>
+                  <td>{cantidad}</td>
+                  <td>${ebook.precio * cantidad} USD</td>
+                  <td>
+                    <button className="btn btn-sm btn-outline-danger" onClick={() => eliminarDelCarrito(ebook.id)}>
+                      Quitar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="d-flex justify-content-between align-items-center mt-4">
+            <button className="btn btn-outline-secondary" onClick={limpiarCarrito}>Vaciar Carrito</button>
+            <h4>Total: <span className="text-success">${total} USD</span></h4>
+          </div>
+          <div className="text-end mt-3">
+            <button className="btn btn-success btn-lg" onClick={() => { alert('¡Gracias por tu compra!'); limpiarCarrito(); }}>
+              Finalizar Compra
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
-</PageTransition>    
 }

@@ -19,8 +19,8 @@ export default function DetalleEbook() {
       </div>
     );
   }
-<PageTransition>
-    return (
+  return (
+    <PageTransition>
       <div className="container mt-5">
         <div className="row bg-white p-4 rounded shadow-sm align-items-center">
           <div className="col-md-5">
@@ -36,7 +36,6 @@ export default function DetalleEbook() {
               <Link to="/ebooks">
                 <Boton texto="Regresar a Ebooks" variant="outline-secondary" />
               </Link>
-              {/* BOTÓN CORREGIDO */}
               <button className="btn btn-success" onClick={() => agregarAlCarrito(ebook)}>
                 🛒 Comprar Ebook
               </button>
@@ -44,6 +43,6 @@ export default function DetalleEbook() {
           </div>
         </div>
       </div>
-    );
-</PageTransition>
+    </PageTransition>
+  );
 }
