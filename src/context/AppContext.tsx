@@ -1,54 +1,20 @@
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Ebook, CartItem, Usuario } from '../types/ebook';
-import { ebooksData as iniciales } from '../data/ebooksData';
 import { AppContext } from './AppContextValue';
 
-function esEbook(ebook: unknown): ebook is Ebook {
-  if (typeof ebook !== 'object' || ebook === null) return false;
-
-  const candidato = ebook as Record<string, unknown>;
-  return (
-    typeof candidato.id === 'number' &&
-    typeof candidato.titulo === 'string' &&
-    typeof candidato.descripcion === 'string' &&
-    typeof candidato.destino === 'string' &&
-    typeof candidato.precio === 'number' &&
-    typeof candidato.imagen === 'string'
-  );
-}
-
-function cargarEbooks(): Ebook[] {
-  const guardados = localStorage.getItem('ebooks');
-  if (!guardados) return iniciales;
-
-  let ebooksGuardados: Ebook[];
-  try {
-    const parsed: unknown = JSON.parse(guardados);
-    if (!Array.isArray(parsed) || !parsed.every(esEbook)) {
-      throw new TypeError('Los ebooks guardados tienen un formato inválido.');
-    }
-    ebooksGuardados = parsed;
-  } catch (error) {
-    console.error('No se pudieron cargar los ebooks guardados.', error);
-    return iniciales;
-  }
-
-  const idsGuardados = new Set(ebooksGuardados.map((ebook) => ebook.id));
-  return [
-    ...ebooksGuardados,
-    ...iniciales.filter((ebook) => !idsGuardados.has(ebook.id)),
-  ];
-}
+const API_URL = 'http://localhost:8082/api';
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [ebooks, setEbooks] = useState<Ebook[]>(cargarEbooks);
+  const [ebooks, setEbooks] = useState<Ebook[]>([]);
+  const [cargandoEbooks, setCargandoEbooks] = useState<boolean>(true);
 
   const [carrito, setCarrito] = useState<CartItem[]>(() => {
     const saved = localStorage.getItem('carrito');
     return saved ? JSON.parse(saved) : [];
   });
 
+  // Persistencia segura de sesión y token JWT al recargar
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const saved = localStorage.getItem('usuario');
     return saved ? JSON.parse(saved) : null;
@@ -56,9 +22,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [busqueda, setBusqueda] = useState<string>('');
 
+  // Cargar Ebooks desde Spring Boot -> MySQL
+  const recargarEbooks = async () => {
+    try {
+      setCargandoEbooks(true);
+      const res = await fetch(`${API_URL}/ebooks`);
+      if (!res.ok) throw new Error('Error al obtener el catálogo');
+      const data: Ebook[] = await res.json();
+      setEbooks(data);
+    } catch (error) {
+      console.error('Error cargando ebooks:', error);
+    } finally {
+      setCargandoEbooks(false);
+    }
+  };
+
   useEffect(() => {
-    localStorage.setItem('ebooks', JSON.stringify(ebooks));
-  }, [ebooks]);
+    // Initial data load is intentionally triggered once when the provider mounts.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    recargarEbooks();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('carrito', JSON.stringify(carrito));
@@ -72,19 +55,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [usuario]);
 
-  // Funciones de administración
-  const agregarEbook = (nuevo: Omit<Ebook, 'id'>) => {
-    const nuevoEbook: Ebook = {
-      ...nuevo,
-      id: Date.now(), // ID único basado en timestamp
-    };
-    setEbooks((prev) => [nuevoEbook, ...prev]);
+  // CRUD Ebooks protegido con Token JWT (Solo ROLE_ADMIN)
+  const agregarEbook = async (nuevo: Omit<Ebook, 'id'>) => {
+    const res = await fetch(`${API_URL}/ebooks`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${usuario?.token}`,
+      },
+      body: JSON.stringify(nuevo),
+    });
+    if (!res.ok) throw new Error('No autorizado o error al crear el ebook');
+    await recargarEbooks();
   };
 
-  const editarEbook = (ebookEditado: Ebook) => {
-    setEbooks((prev) =>
-      prev.map((item) => (item.id === ebookEditado.id ? ebookEditado : item))
-    );
+  const editarEbook = async (ebookEditado: Ebook) => {
+    const res = await fetch(`${API_URL}/ebooks/${ebookEditado.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${usuario?.token}`,
+      },
+      body: JSON.stringify(ebookEditado),
+    });
+    if (!res.ok) throw new Error('No autorizado o error al editar el ebook');
+    await recargarEbooks();
+  };
+
+  const eliminarEbook = async (id: number) => {
+    const res = await fetch(`${API_URL}/ebooks/${id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${usuario?.token}`,
+      },
+    });
+    if (!res.ok) throw new Error('No autorizado o error al eliminar el ebook');
+    await recargarEbooks();
   };
 
   // Carrito
@@ -106,13 +112,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const limpiarCarrito = () => setCarrito([]);
 
-  // Login
-  const login = (email: string, nombre: string) => {
-    const isAdmin = email.toLowerCase() === 'admin@admin.com';
+  // Autenticación contra Spring Security + JWT
+  const loginApi = async (email: string, password: string) => {
+    const res = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Credenciales incorrectas');
+
     setUsuario({
-      email,
-      nombre: isAdmin ? 'Administrador' : nombre,
-      isAdmin,
+      nombre: data.nombre,
+      email: data.email,
+      rol: data.rol,
+      token: data.token,
+      isAdmin: data.rol === 'ROLE_ADMIN',
+    });
+  };
+
+  const registroApi = async (nombre: string, email: string, password: string) => {
+    const res = await fetch(`${API_URL}/auth/registro`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error al registrar usuario');
+
+    setUsuario({
+      nombre: data.nombre,
+      email: data.email,
+      rol: data.rol,
+      token: data.token,
+      isAdmin: data.rol === 'ROLE_ADMIN',
     });
   };
 
@@ -122,14 +155,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         ebooks,
+        cargandoEbooks,
+        recargarEbooks,
         agregarEbook,
         editarEbook,
+        eliminarEbook,
         carrito,
         agregarAlCarrito,
         eliminarDelCarrito,
         limpiarCarrito,
         usuario,
-        login,
+        loginApi,
+        registroApi,
         logout,
         busqueda,
         setBusqueda,

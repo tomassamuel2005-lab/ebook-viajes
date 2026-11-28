@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { useApp } from '../context/useApp';
 import CardEbook from '../componentes/moleculas/CardEbook';
 import type { Ebook } from '../types/ebook';
+import type { FormEvent } from 'react';
 import PageTransition from '../componentes/animaciones/PageTransition';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Ebooks() {
-  const { ebooks, busqueda, usuario, agregarEbook, editarEbook } = useApp();
+  const { ebooks, cargandoEbooks, busqueda, usuario, agregarEbook, editarEbook, eliminarEbook } = useApp();
   const [mostrarForm, setMostrarForm] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
 
@@ -43,17 +43,29 @@ export default function Ebooks() {
     setMostrarForm(true);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleEliminar = async (id: number, tituloEbook: string) => {
+    if (!window.confirm(`¿Estás seguro de eliminar el ebook "${tituloEbook}"?`)) return;
+    try {
+      await eliminarEbook(id);
+    } catch {
+      alert('Error al eliminar el ebook. Verifica tu sesión de administrador.');
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!titulo || !destino || !descripcion || !imagen) return;
 
-    if (editandoId) {
-      editarEbook({ id: editandoId, titulo, destino, precio, descripcion, imagen });
-    } else {
-      agregarEbook({ titulo, destino, precio, descripcion, imagen });
+    try {
+      if (editandoId) {
+        await editarEbook({ id: editandoId, titulo, destino, precio, descripcion, imagen });
+      } else {
+        await agregarEbook({ titulo, destino, precio, descripcion, imagen });
+      }
+      setMostrarForm(false);
+    } catch {
+      alert('Error al guardar en la base de datos.');
     }
-
-    setMostrarForm(false);
   };
 
   return (
@@ -68,7 +80,6 @@ export default function Ebooks() {
           )}
         </div>
 
-        {/* Formulario Modal Animado */}
         <AnimatePresence>
           {mostrarForm && (
             <motion.div
@@ -90,7 +101,7 @@ export default function Ebooks() {
                 </div>
                 <div className="col-md-3">
                   <label className="form-label">Precio (USD)</label>
-                  <input type="number" className="form-control" value={precio} onChange={(e) => setPrecio(Number(e.target.value))} required />
+                  <input type="number" step="0.01" className="form-control" value={precio} onChange={(e) => setPrecio(Number(e.target.value))} required />
                 </div>
                 <div className="col-md-12">
                   <label className="form-label">Ruta o URL Imagen</label>
@@ -101,7 +112,7 @@ export default function Ebooks() {
                   <textarea className="form-control" rows={3} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required></textarea>
                 </div>
                 <div className="col-12 d-flex gap-2">
-                  <button type="submit" className="btn btn-success">Guardar</button>
+                  <button type="submit" className="btn btn-success">Guardar en MySQL</button>
                   <button type="button" className="btn btn-secondary" onClick={() => setMostrarForm(false)}>Cancelar</button>
                 </div>
               </form>
@@ -109,8 +120,12 @@ export default function Ebooks() {
           )}
         </AnimatePresence>
 
-        {/* Grid de Tarjetas Animadas */}
-        {ebooksFiltrados.length === 0 ? (
+        {cargandoEbooks ? (
+          <div className="text-center my-5">
+            <div className="spinner-border text-primary" role="status"></div>
+            <p className="mt-2">Cargando catálogo desde Spring Boot...</p>
+          </div>
+        ) : ebooksFiltrados.length === 0 ? (
           <div className="alert alert-warning text-center">
             No se encontraron ebooks que coincidan con "{busqueda}".
           </div>
@@ -130,12 +145,20 @@ export default function Ebooks() {
                   <div className="position-relative">
                     <CardEbook ebook={ebook} />
                     {usuario?.isAdmin && (
-                      <button
-                        className="btn btn-sm btn-dark position-absolute top-0 end-0 m-2"
-                        onClick={() => abrirFormEditar(ebook)}
-                      >
-                        ✏️ Editar
-                      </button>
+                      <div className="position-absolute top-0 end-0 m-2 d-flex gap-1">
+                        <button
+                          className="btn btn-sm btn-dark"
+                          onClick={() => abrirFormEditar(ebook)}
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          className="btn btn-sm btn-danger"
+                          onClick={() => handleEliminar(ebook.id, ebook.titulo)}
+                        >
+                          🗑️
+                        </button>
+                      </div>
                     )}
                   </div>
                 </motion.div>

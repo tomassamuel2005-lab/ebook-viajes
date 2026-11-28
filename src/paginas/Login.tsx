@@ -10,12 +10,15 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const { login } = useApp();
+  const { loginApi, registroApi } = useApp();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError('');
+
     if (isRegistro && !nombre.trim()) {
       setError('Por favor ingresa tu nombre completo.');
       return;
@@ -25,8 +28,23 @@ export default function Login() {
       return;
     }
 
-    login(email, isRegistro ? nombre : email.split('@')[0]);
-    navigate('/ebooks');
+    try {
+      setCargando(true);
+      if (isRegistro) {
+        await registroApi(nombre.trim(), email.trim(), password);
+      } else {
+        await loginApi(email.trim(), password);
+      }
+      navigate('/ebooks');
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Error al conectar con el servidor');
+      }
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
@@ -40,24 +58,47 @@ export default function Login() {
             {isRegistro && (
               <div className="mb-3">
                 <label className="form-label">Nombre Completo</label>
-                <input type="text" className="form-control" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                <input
+                  type="text"
+                  className="form-control"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                />
               </div>
             )}
             <div className="mb-3">
               <label className="form-label">Correo Electrónico</label>
-              <input type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input
+                type="email"
+                className="form-control"
+                placeholder="admin@admin.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="mb-3">
               <label className="form-label">Contraseña</label>
-              <input type="password" className="form-control" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <input
+                type="password"
+                className="form-control"
+                placeholder="******"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
-            <button type="submit" className="btn btn-primary w-100 mb-3">
-              {isRegistro ? 'Registrarse' : 'Ingresar'}
+            <button type="submit" className="btn btn-primary w-100 mb-3" disabled={cargando}>
+              {cargando ? 'Procesando...' : isRegistro ? 'Registrarse' : 'Ingresar'}
             </button>
           </form>
 
           <div className="text-center">
-            <button type="button" className="btn btn-link" onClick={() => { setIsRegistro(!isRegistro); setError(''); }}>
+            <button
+              className="btn btn-link"
+              onClick={() => {
+                setIsRegistro(!isRegistro);
+                setError('');
+              }}
+            >
               {isRegistro ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate aquí'}
             </button>
           </div>

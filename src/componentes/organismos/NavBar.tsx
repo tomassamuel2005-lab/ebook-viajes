@@ -20,7 +20,6 @@ export default function Navbar() {
       <div className="container">
         <Link className="navbar-brand fw-bold" to="/">📚 ViajesEbooks</Link>
 
-        {/* Buscador */}
         <div className="d-flex mx-auto col-12 col-lg-4 my-2 my-lg-0">
           <input
             type="search"
@@ -34,8 +33,11 @@ export default function Navbar() {
         <div className="navbar-nav ms-auto align-items-center">
           <Link className="nav-link text-white me-2" to="/">Inicio</Link>
           <Link className="nav-link text-white me-2" to="/ebooks">Ebooks</Link>
+          <Link className="nav-link text-white me-2" to="/contacto">Contacto</Link>
+          {usuario?.isAdmin && (
+            <Link className="nav-link text-warning fw-semibold me-2" to="/mensajes">Mensajes</Link>
+          )}
 
-          {/* Carrito Animado */}
           <Link className="btn btn-outline-light me-3 position-relative" to="/carrito">
             🛒 Carrito
             <AnimatePresence>

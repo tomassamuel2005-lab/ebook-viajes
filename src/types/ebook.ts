@@ -15,5 +15,16 @@ export interface CartItem {
 export interface Usuario {
   nombre: string;
   email: string;
-  isAdmin?: boolean;
+  rol: string; // "ROLE_ADMIN" o "ROLE_USER"
+  token: string;
+  isAdmin: boolean;
+}
+
+export interface Contacto {
+  id: number;
+  nombreCompleto: string;
+  correo: string;
+  mensaje: string;
+  estado: 'PENDIENTE' | 'ATENDIDO';
+  fechaCreacion: string;
 }
