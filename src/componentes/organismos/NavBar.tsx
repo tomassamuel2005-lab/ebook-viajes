@@ -34,6 +34,8 @@ export default function Navbar() {
           <Link className="nav-link text-white me-2" to="/">Inicio</Link>
           <Link className="nav-link text-white me-2" to="/ebooks">Ebooks</Link>
           <Link className="nav-link text-white me-2" to="/contacto">Contacto</Link>
+          <Link className="nav-link" to="/nosotros">Nosotros</Link>
+          <Link className="nav-link" to="/blogs">Blogs</Link>
           {usuario?.isAdmin && (
             <Link className="nav-link text-warning fw-semibold me-2" to="/mensajes">Mensajes</Link>
           )}

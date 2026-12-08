@@ -7,6 +7,10 @@ import ListadoContactos from './paginas/ListadoContactos';
 import Contacto from './paginas/Contacto';
 import Carrito from './paginas/Carrito';
 import Login from './paginas/Login';
+import { Blogs } from './paginas/Blogs';
+import { Nosotros } from './paginas/Nosotros';
+import { DetalleBlog } from './paginas/DetalleBlog';
+import { Checkout } from './paginas/Checkout';
 
 export default function App() {
   return (
@@ -20,6 +24,10 @@ export default function App() {
         <Route path="/mensajes" element={<ListadoContactos />} />
         <Route path="/carrito" element={<Carrito />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/nosotros" element={<Nosotros/>} />
+        <Route path="/blogs" element={<Blogs/>} />
+        <Route path="/blogs/:id" element={<DetalleBlog/>} />
+        <Route path="/checkout" element={<Checkout/>} />
       </Routes>
     </div>
   );

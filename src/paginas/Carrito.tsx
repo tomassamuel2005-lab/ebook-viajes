@@ -2,6 +2,7 @@ import PageTransition from '../componentes/animaciones/PageTransition';
 import { useApp } from '../context/useApp';
 import { Link } from 'react-router-dom';
 
+
 export default function Carrito() {
   const { carrito, eliminarDelCarrito, limpiarCarrito } = useApp();
 
@@ -55,9 +56,9 @@ export default function Carrito() {
             <h4>Total: <span className="text-success">${total} USD</span></h4>
           </div>
           <div className="text-end mt-3">
-            <button className="btn btn-success btn-lg" onClick={() => { alert('¡Gracias por tu compra!'); limpiarCarrito(); }}>
-              Finalizar Compra
-            </button>
+            <Link to="/checkout" className="btn btn-success w-100 fw-bold">
+              Proceder al Pago
+            </Link>
           </div>
         </div>
       </div>
